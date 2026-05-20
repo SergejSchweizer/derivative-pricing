@@ -1,0 +1,23 @@
+2026-05-20 22:54:58,179 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:55:26,060 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:55:46,963 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:56:42,097 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:57:04,607 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:57:30,834 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:58:28,580 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 22:59:50,612 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 23:00:10,688 | ERROR | install-agents | Error: fatal: not a git repository (or any of the parent directories): .git
+2026-05-20 23:01:03,244 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/00_purpose.md
+2026-05-20 23:01:03,684 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/10_core_rules.md
+2026-05-20 23:01:04,149 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/20_architecture.md
+2026-05-20 23:01:04,468 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/30_code_review.md
+2026-05-20 23:01:04,773 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/40_testing.md
+2026-05-20 23:01:05,099 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/50_security_and_end_goal.md
+2026-05-20 23:01:05,450 | INFO | install-agents | Repository: C:\code\derivative-pricing
+2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated AGENTS.md
+2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated scripts/sync_agents.py
+2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated scripts/runtime_config.py
+2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated scripts/logging_utils.py
+2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated config.yaml
+2026-05-20 23:01:05,451 | INFO | install-agents | pre-commit hook created
+2026-05-20 23:01:05,451 | INFO | install-agents | Done.
