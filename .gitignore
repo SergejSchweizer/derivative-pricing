@@ -1,0 +1,53 @@
+# Deny-by-default: ignore everything first.
+*
+
+# Always keep Git metadata rules file itself.
+!.gitignore
+
+# Allow top-level project documentation/config.
+!AGENTS.md
+!README.md
+!requirements.txt
+!config.yaml
+!pytest.ini
+!.pre-commit-config.yaml
+
+# Allow primary notebook(s).
+!*.ipynb
+
+# Allow core source files.
+!*.py
+
+# Allow tests.
+!tests/
+!tests/**
+
+# Allow scripts used by runtime and tooling.
+!scripts/
+!scripts/**
+
+# Keep directories traversable for allowlisted files.
+!*/
+
+# Re-ignore common generated/local artifacts.
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.dylib
+*.dll
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+logs/
+.DS_Store
+Thumbs.db
