@@ -21,3 +21,20 @@
 2026-05-20 23:01:05,451 | INFO | install-agents | Installed/updated config.yaml
 2026-05-20 23:01:05,451 | INFO | install-agents | pre-commit hook created
 2026-05-20 23:01:05,451 | INFO | install-agents | Done.
+2026-05-27 20:47:05,045 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/00_purpose.md
+2026-05-27 20:47:05,414 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/10_core_rules.md
+2026-05-27 20:47:05,697 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/20_architecture.md
+2026-05-27 20:47:05,985 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/30_code_quality_gates.md
+2026-05-27 20:47:06,236 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/40_testing.md
+2026-05-27 20:47:06,538 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/50_python_tooling.md
+2026-05-27 20:47:06,853 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/60_agent_workflow.md
+2026-05-27 20:47:07,140 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/70_security.md
+2026-05-27 20:47:07,508 | INFO | install-agents | Downloading https://raw.githubusercontent.com/SergejSchweizer/agents/main/fragments/80_release_and_sync.md
+2026-05-27 20:47:07,800 | INFO | install-agents | Repository: C:\code\derivative-pricing
+2026-05-27 20:47:07,800 | INFO | install-agents | Installed/updated AGENTS.md
+2026-05-27 20:47:07,800 | INFO | install-agents | Installed/updated scripts/sync_agents.py
+2026-05-27 20:47:07,800 | INFO | install-agents | already up to date scripts/runtime_config.py
+2026-05-27 20:47:07,801 | INFO | install-agents | already up to date scripts/logging_utils.py
+2026-05-27 20:47:07,801 | INFO | install-agents | already up to date config.yaml
+2026-05-27 20:47:07,801 | INFO | install-agents | pre-commit hook already up to date
+2026-05-27 20:47:07,801 | INFO | install-agents | Done.

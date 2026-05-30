@@ -17,7 +17,7 @@ def main() -> int:
     os.environ["COVERAGE_FILE"] = str(coverage_path)
 
     args = [
-        "--cov=helpers",
+        "--cov=pricing",
         "--cov-report=term-missing",
         "--cov-fail-under=90",
     ]
