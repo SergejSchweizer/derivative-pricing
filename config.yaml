@@ -1,1 +1,1 @@
-logfile: logs/agents.log
+logfile: .logs/agents.log

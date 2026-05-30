@@ -11,16 +11,25 @@ from typing import cast
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from scripts.logging_utils import configure_logger
+# Ensure repository root is importable, even when invoked from hook contexts.
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_PATH.parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.logging_utils import configure_logger  # noqa: E402
 
 RAW_BASE_URL = "https://raw.githubusercontent.com/SergejSchweizer/agents/main"
 FRAGMENTS = [
     "fragments/00_purpose.md",
     "fragments/10_core_rules.md",
     "fragments/20_architecture.md",
-    "fragments/30_code_review.md",
+    "fragments/30_code_quality_gates.md",
     "fragments/40_testing.md",
-    "fragments/50_security_and_end_goal.md",
+    "fragments/50_python_tooling.md",
+    "fragments/60_agent_workflow.md",
+    "fragments/70_security.md",
+    "fragments/80_release_and_sync.md",
 ]
 LOGGER = logging.getLogger(__name__)
 
@@ -55,8 +64,8 @@ def stage_agents_file(repo_root: Path) -> None:
 
 
 def main() -> int:
-    configure_logger("agents-sync")
-    repo_root = Path.cwd()
+    configure_logger("agents-sync", REPO_ROOT / "config.yaml")
+    repo_root = REPO_ROOT
     agents_path = repo_root / "AGENTS.md"
 
     try:
