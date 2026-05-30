@@ -11,6 +11,9 @@
 !config.yaml
 !pytest.ini
 !.pre-commit-config.yaml
+!docs/
+!docs/images/
+!docs/images/*.png
 
 # Allow primary notebook(s).
 !*.ipynb

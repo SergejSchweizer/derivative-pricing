@@ -43,6 +43,26 @@ def _apply_professional_figure_style(fig: Figure) -> None:
     fig.patch.set_facecolor("#020617")
 
 
+def _validated_positive_steps(
+    values: list[int], *, minimum_count: int, label: str
+) -> list[int]:
+    unique_steps = sorted(set(int(value) for value in values if int(value) > 0))
+    if len(unique_steps) < minimum_count:
+        if minimum_count == 1:
+            raise ValueError(f"{label} must contain at least one positive integer")
+        raise ValueError(
+            f"{label} must contain at least {minimum_count} positive integers"
+        )
+    return unique_steps
+
+
+def _apply_white_y_axis(ax: Axes) -> None:
+    ax.tick_params(axis="y", colors="#ffffff")
+    ax.yaxis.label.set_color("#ffffff")
+    ax.spines["left"].set_color("#ffffff")
+    ax.yaxis.get_offset_text().set_color("#ffffff")
+
+
 def _add_professional_legend(
     ax: Axes,
     handles: Sequence[Artist],
@@ -104,6 +124,7 @@ def plot_european_price_vs_steps_1_to_100(
     ax.set_yscale("linear")
     ax.set_xlabel("Tree Steps", fontsize=11, color="#e5e7eb")
     ax.set_ylabel("Option Price", fontsize=11, color="#ffffff")
+    _apply_white_y_axis(ax)
     ax.set_title(
         "European Option Pricing Convergence (Steps 1 to 100)",
         pad=34,
@@ -176,6 +197,7 @@ def plot_european_price_vs_steps_1_to_100(
     ax_delta.axhline(0.0, color="#9ca3af", linewidth=0.9, linestyle=":")
     ax_delta.set_xlabel("Tree Steps", fontsize=11, color="#e5e7eb")
     ax_delta.set_ylabel("Price Delta", fontsize=11, color="#ffffff")
+    _apply_white_y_axis(ax_delta)
     ax_delta.set_title(
         "Incremental Price Change by Step",
         pad=14,
@@ -199,9 +221,9 @@ def plot_european_price_vs_selected_steps(
     t: float,
     steps_list: list[int],
 ) -> None:
-    unique_steps = sorted(set(int(s) for s in steps_list if int(s) > 0))
-    if not unique_steps:
-        raise ValueError("steps_list must contain at least one positive integer")
+    unique_steps = _validated_positive_steps(
+        steps_list, minimum_count=1, label="steps_list"
+    )
 
     call_prices = prices_for_steps(s0, k, r, sigma, t, unique_steps, "call")
     put_prices = prices_for_steps(s0, k, r, sigma, t, unique_steps, "put")
@@ -246,210 +268,6 @@ def plot_european_price_vs_selected_steps(
     plt.show()
 
 
-def plot_convergence_for_n_values(
-    s0: float,
-    k: float,
-    r: float,
-    sigma: float,
-    t: float,
-    n_values: list[int],
-    epsilon: float = 0.001,
-) -> None:
-    unique_steps = sorted(set(int(n) for n in n_values if int(n) > 0))
-    if len(unique_steps) < 2:
-        raise ValueError("n_values must contain at least two positive integers")
-
-    call_prices = prices_for_steps(s0, k, r, sigma, t, unique_steps, "call")
-    delta_steps = unique_steps[1:]
-    call_deltas = [curr - prev for prev, curr in zip(call_prices, call_prices[1:])]
-
-    # Convergence to final level: compare each price against the highest-N price.
-    final_price = call_prices[-1]
-    gaps_to_final = [abs(price - final_price) for price in call_prices]
-    converged_to_final_steps = [
-        step for step, gap in zip(unique_steps, gaps_to_final) if gap < epsilon
-    ]
-    first_converged_step = (
-        converged_to_final_steps[0] if converged_to_final_steps else None
-    )
-
-    fig, (ax, ax_delta) = plt.subplots(
-        2,
-        1,
-        figsize=(12, 8.8),
-        dpi=140,
-        sharex=False,
-        constrained_layout=True,
-        gridspec_kw={"height_ratios": [4, 1]},
-    )
-    _apply_professional_figure_style(fig)
-
-    ax.plot(
-        unique_steps,
-        call_prices,
-        label="European Call",
-        marker="o",
-        markersize=6,
-        lw=2.4,
-        color="#1f77b4",
-    )
-    ax.scatter(
-        [unique_steps[-1]],
-        [final_price],
-        s=90,
-        color="#22c55e",
-        zorder=5,
-        label="Final level (N_max)",
-    )
-    _apply_professional_plot_style(ax)
-    if all(value > 0 for value in call_prices):
-        ax.set_yscale("log")
-    else:
-        ax.set_yscale("symlog", linthresh=max(epsilon, 1e-8))
-    ax.tick_params(axis="y", colors="#ffffff")
-    ax.yaxis.label.set_color("#ffffff")
-    ax.spines["left"].set_color("#ffffff")
-    ax.yaxis.get_offset_text().set_color("#ffffff")
-    ax.set_xscale("log")
-    ax.set_xticks(unique_steps)
-    ax.set_xticklabels([str(s) for s in unique_steps])
-    ax.set_xlabel("Tree Steps (N)", fontsize=11, color="#e5e7eb")
-    ax.set_ylabel("Option Price", fontsize=11, color="#e5e7eb")
-    ax.set_title(
-        "European Call Convergence at Selected N Values",
-        pad=34,
-        fontsize=14,
-        fontweight="semibold",
-        color="#f9fafb",
-    )
-
-    if first_converged_step is not None:
-        converged_idx = unique_steps.index(first_converged_step)
-        converged_price = call_prices[converged_idx]
-        # Keep annotation offset proportional to plotted price range to avoid
-        # constrained_layout expanding the figure from an out-of-range label.
-        price_span = max(call_prices) - min(call_prices)
-        y_offset = max(price_span * 0.05, 5e-4)
-        ax.axvline(
-            x=first_converged_step,
-            color="#f97316",
-            linestyle="--",
-            linewidth=1.2,
-            alpha=0.9,
-            label=f"First |Price(N)-Price(N_max)| < {epsilon}",
-        )
-        ax.scatter(
-            [first_converged_step],
-            [converged_price],
-            s=95,
-            marker="D",
-            color="#f97316",
-            edgecolors="white",
-            linewidths=0.9,
-            zorder=6,
-        )
-        ax.annotate(
-            f"Converged at N={first_converged_step}",
-            xy=(first_converged_step, converged_price),
-            xytext=(first_converged_step * 1.03, converged_price + y_offset),
-            color="#f97316",
-            fontsize=9,
-            arrowprops={"arrowstyle": "->", "color": "#f97316", "lw": 1.0},
-        )
-
-    ax.yaxis.set_major_formatter(FuncFormatter(_format_currency))
-    _add_professional_legend(ax, *ax.get_legend_handles_labels())
-
-    ax_delta.plot(
-        delta_steps,
-        call_deltas,
-        label="Call Delta between successive N values",
-        marker="o",
-        markersize=4.5,
-        lw=2.0,
-        color="#38bdf8",
-    )
-    if first_converged_step is not None and first_converged_step in delta_steps:
-        converged_delta = call_deltas[delta_steps.index(first_converged_step)]
-        ax_delta.axvline(
-            x=first_converged_step,
-            color="#f97316",
-            linestyle="--",
-            linewidth=1.2,
-            alpha=0.9,
-            label=f"First |Price(N)-Price(N_max)| < {epsilon}",
-        )
-        ax_delta.scatter(
-            [first_converged_step],
-            [converged_delta],
-            s=95,
-            marker="D",
-            color="#f97316",
-            edgecolors="white",
-            linewidths=0.9,
-            zorder=6,
-        )
-
-    _apply_professional_plot_style(ax_delta)
-    if all(value > 0 for value in call_deltas):
-        ax_delta.set_yscale("log")
-    else:
-        ax_delta.set_yscale("symlog", linthresh=max(epsilon, 1e-8))
-    ax_delta.tick_params(axis="y", colors="#ffffff")
-    ax_delta.yaxis.label.set_color("#ffffff")
-    ax_delta.spines["left"].set_color("#ffffff")
-    ax_delta.yaxis.get_offset_text().set_color("#ffffff")
-    ax_delta.set_xscale("log")
-    ax_delta.set_xticks(unique_steps)
-    ax_delta.set_xticklabels([str(s) for s in unique_steps])
-    ax_delta.axhline(0.0, color="#9ca3af", linewidth=0.9, linestyle=":")
-    ax_delta.set_xlabel("Tree Steps (N)", fontsize=11, color="#e5e7eb")
-    ax_delta.set_ylabel("Price Delta", fontsize=11, color="#e5e7eb")
-    ax_delta.set_title(
-        "Incremental Price Change at Selected N Values",
-        pad=14,
-        fontsize=12,
-        fontweight="semibold",
-        color="#f9fafb",
-    )
-    ax_delta.yaxis.set_major_formatter(FuncFormatter(_format_currency))
-    _add_professional_legend(
-        ax_delta, *ax_delta.get_legend_handles_labels(), loc="upper right"
-    )
-
-    tested_points = len(unique_steps)
-    result_lines = [
-        f"Result summary: tested {tested_points} N values from {unique_steps[0]} to {unique_steps[-1]}.",
-        f"Final reference price at N_max={unique_steps[-1]}: {final_price:.6f}.",
-    ]
-    if first_converged_step is not None:
-        result_lines.append(
-            f"First converged N by |Price(N)-Price(N_max)| <= {epsilon}: N={first_converged_step}."
-        )
-    else:
-        result_lines.append(
-            f"No converged N found for tolerance epsilon={epsilon}; increase N range or relax epsilon."
-        )
-
-    fig.text(
-        0.02,
-        0.01,
-        "\n".join(result_lines),
-        ha="left",
-        va="bottom",
-        fontsize=9.5,
-        color="#cbd5e1",
-        bbox={
-            "boxstyle": "round,pad=0.45",
-            "facecolor": "#0b1220",
-            "edgecolor": "#334155",
-            "alpha": 0.95,
-        },
-    )
-
-    plt.show()
-
-
 def plot_optimal_step_diagnostic(
     s0: float,
     k: float,
@@ -461,9 +279,9 @@ def plot_optimal_step_diagnostic(
     option_type: OptionType = "call",
 ) -> None:
     """Plot the convergence gap diagnostic used to select the empirical optimal step."""
-    unique_steps = sorted(set(int(n) for n in n_values if int(n) > 0))
-    if len(unique_steps) < 2:
-        raise ValueError("n_values must contain at least two positive integers")
+    unique_steps = _validated_positive_steps(
+        n_values, minimum_count=2, label="n_values"
+    )
 
     prices = prices_for_steps(s0, k, r, sigma, t, unique_steps, option_type)
     final_price = prices[-1]
@@ -497,7 +315,7 @@ def plot_optimal_step_diagnostic(
         color="#f59e0b",
         linestyle="--",
         linewidth=1.2,
-        label=fr"Tolerance $\epsilon={epsilon}$",
+        label=rf"Tolerance $\epsilon={epsilon}$",
     )
 
     if first_converged_step is not None:
@@ -508,7 +326,7 @@ def plot_optimal_step_diagnostic(
             color="#f97316",
             linestyle="--",
             linewidth=1.2,
-            label=fr"First converged $N^*={first_converged_step}$",
+            label=rf"First converged $N^*={first_converged_step}$",
         )
         ax.scatter(
             [first_converged_step],
@@ -521,7 +339,7 @@ def plot_optimal_step_diagnostic(
             zorder=5,
         )
         ax.annotate(
-            fr"$N^*={first_converged_step}$, gap={converged_gap:.2e}",
+            rf"$N^*={first_converged_step}$, gap={converged_gap:.2e}",
             xy=(first_converged_step, converged_gap),
             xytext=(first_converged_step * 1.08, converged_gap * 1.6),
             color="#f97316",
@@ -531,6 +349,7 @@ def plot_optimal_step_diagnostic(
 
     ax.set_xlabel("Tree Steps (N)", fontsize=11, color="#e5e7eb")
     ax.set_ylabel(r"$|V(N)-V(N_{\max})|$", fontsize=11, color="#ffffff")
+    _apply_white_y_axis(ax)
     ax.set_title(
         "Optimal Step Diagnostic by Convergence Gap",
         pad=16,
@@ -552,9 +371,9 @@ def plot_european_prices_with_subplots(
     t: float,
     steps_list: list[int],
 ) -> None:
-    unique_steps = sorted(set(int(s) for s in steps_list if int(s) > 0))
-    if not unique_steps:
-        raise ValueError("steps_list must contain at least one positive integer")
+    unique_steps = _validated_positive_steps(
+        steps_list, minimum_count=1, label="steps_list"
+    )
 
     fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(11, 10), dpi=140)
     _apply_professional_figure_style(fig)
