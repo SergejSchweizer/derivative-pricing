@@ -9,6 +9,53 @@ from matplotlib.ticker import FuncFormatter
 
 from pricing import OptionType, prices_for_steps
 
+_PLOT_THEME = "dark"
+
+
+def set_plot_theme(theme: str) -> None:
+    """Set the plotting theme used by helper-styled charts.
+
+    Args:
+        theme: Either "dark" or "light".
+    """
+    normalized = theme.strip().lower()
+    if normalized not in {"dark", "light"}:
+        raise ValueError("theme must be either 'dark' or 'light'")
+    global _PLOT_THEME
+    _PLOT_THEME = normalized
+
+
+def _theme_colors() -> dict[str, str]:
+    if _PLOT_THEME == "light":
+        return {
+            "fig_face": "#ffffff",
+            "ax_face": "#f8fafc",
+            "spine": "#94a3b8",
+            "tick": "#0f172a",
+            "grid": "#cbd5e1",
+            "title": "#0f172a",
+            "text": "#1e293b",
+            "y_label": "#0f172a",
+            "legend_face": "#ffffff",
+            "legend_edge": "#94a3b8",
+            "legend_text": "#0f172a",
+            "annot": "#334155",
+        }
+    return {
+        "fig_face": "#020617",
+        "ax_face": "#0f172a",
+        "spine": "#64748b",
+        "tick": "#e2e8f0",
+        "grid": "#334155",
+        "title": "#f9fafb",
+        "text": "#e5e7eb",
+        "y_label": "#ffffff",
+        "legend_face": "#111827",
+        "legend_edge": "#475569",
+        "legend_text": "#e2e8f0",
+        "annot": "#e2e8f0",
+    }
+
 
 def _format_currency(value: float, _: float) -> str:
     return f"${value:,.2f}"
@@ -19,14 +66,15 @@ def _format_percent(value: float, _: float) -> str:
 
 
 def _apply_professional_plot_style(ax: Axes) -> None:
-    ax.set_facecolor("#0f172a")
+    colors = _theme_colors()
+    ax.set_facecolor(colors["ax_face"])
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_color("#64748b")
-    ax.spines["bottom"].set_color("#64748b")
+    ax.spines["left"].set_color(colors["spine"])
+    ax.spines["bottom"].set_color(colors["spine"])
     ax.spines["left"].set_linewidth(1.0)
     ax.spines["bottom"].set_linewidth(1.0)
-    ax.tick_params(axis="both", colors="#e2e8f0", labelsize=10)
+    ax.tick_params(axis="both", colors=colors["tick"], labelsize=10)
     ax.grid(
         True,
         which="major",
@@ -34,13 +82,13 @@ def _apply_professional_plot_style(ax: Axes) -> None:
         alpha=0.35,
         linestyle=(0, (4, 4)),
         linewidth=0.8,
-        color="#334155",
+        color=colors["grid"],
     )
     ax.set_axisbelow(True)
 
 
 def _apply_professional_figure_style(fig: Figure) -> None:
-    fig.patch.set_facecolor("#020617")
+    fig.patch.set_facecolor(_theme_colors()["fig_face"])
 
 
 def _validated_positive_steps(
@@ -57,10 +105,11 @@ def _validated_positive_steps(
 
 
 def _apply_white_y_axis(ax: Axes) -> None:
-    ax.tick_params(axis="y", colors="#ffffff")
-    ax.yaxis.label.set_color("#ffffff")
-    ax.spines["left"].set_color("#ffffff")
-    ax.yaxis.get_offset_text().set_color("#ffffff")
+    colors = _theme_colors()
+    ax.tick_params(axis="y", colors=colors["y_label"])
+    ax.yaxis.label.set_color(colors["y_label"])
+    ax.spines["left"].set_color(colors["y_label"])
+    ax.yaxis.get_offset_text().set_color(colors["y_label"])
 
 
 def _add_professional_legend(
@@ -69,15 +118,16 @@ def _add_professional_legend(
     labels: Sequence[str],
     loc: str = "lower right",
 ) -> None:
+    colors = _theme_colors()
     ax.legend(
         handles,
         labels,
         loc=loc,
         fontsize=9.5,
         framealpha=0.97,
-        facecolor="#111827",
-        edgecolor="#475569",
-        labelcolor="#e2e8f0",
+        facecolor=colors["legend_face"],
+        edgecolor=colors["legend_edge"],
+        labelcolor=colors["legend_text"],
         borderpad=0.75,
         handlelength=2.2,
     )
@@ -464,7 +514,7 @@ def plot_european_prices_with_subplots(
     _add_professional_legend(ax_bottom, bottom_handles, bottom_labels)
 
     fig.suptitle(
-        "European Option Pricing Summary (Trinomial Model)",
+        "European Option Pricing Summary (Binomial Model)",
         fontsize=16,
         fontweight="bold",
         color="#f3f4f6",
@@ -474,7 +524,7 @@ def plot_european_prices_with_subplots(
     plt.show()
 
 
-def plot_trinomial_tree_call_prices(
+def plot_binomial_tree_call_prices(
     s0: float,
     k: float,
     r: float,
@@ -489,30 +539,32 @@ def plot_trinomial_tree_call_prices(
     if dt <= 0:
         raise ValueError("T/steps must be positive")
 
-    u = exp(sigma * sqrt(2.0 * dt))
-    edr2 = exp(r * dt / 2.0)
-    eus2 = exp(sigma * sqrt(dt / 2.0))
-    p_u = ((edr2 - 1.0 / eus2) / (eus2 - 1.0 / eus2)) ** 2
-    p_d = ((eus2 - edr2) / (eus2 - 1.0 / eus2)) ** 2
-    p_m = 1.0 - p_u - p_d
-    if min(p_u, p_m, p_d) < 0:
+    u = exp(sigma * sqrt(dt))
+    d = 1.0 / u
+    growth = exp(r * dt)
+    p = (growth - d) / (u - d)
+    if p < 0.0 or p > 1.0:
         raise ValueError("Negative transition probability for given parameters.")
 
     disc = exp(-r * dt)
 
     value_layers: list[dict[int, float]] = []
     terminal: dict[int, float] = {}
-    for i in range(-steps, steps + 1):
-        s_t = s0 * (u**i)
-        terminal[i] = max(s_t - k, 0.0)
+    for j in range(steps + 1):
+        state = 2 * j - steps
+        s_t = s0 * (u**j) * (d ** (steps - j))
+        terminal[state] = max(s_t - k, 0.0)
     value_layers.append(terminal)
 
     next_layer = terminal
     for n in range(steps - 1, -1, -1):
         current_layer: dict[int, float] = {}
-        for i in range(-n, n + 1):
-            current_layer[i] = disc * (
-                p_d * next_layer[i - 1] + p_m * next_layer[i] + p_u * next_layer[i + 1]
+        for j in range(n + 1):
+            state = 2 * j - n
+            down_state = 2 * j - (n + 1)
+            up_state = 2 * (j + 1) - (n + 1)
+            current_layer[state] = disc * (
+                p * next_layer[up_state] + (1.0 - p) * next_layer[down_state]
             )
         value_layers.append(current_layer)
         next_layer = current_layer
@@ -523,7 +575,7 @@ def plot_trinomial_tree_call_prices(
     _apply_professional_figure_style(fig)
     _apply_professional_plot_style(ax)
     ax.set_title(
-        f"Trinomial Tree (Call Prices, {steps} Steps)",
+        f"Binomial Tree (Call Prices, {steps} Steps)",
         fontsize=14,
         fontweight="semibold",
         color="#f9fafb",
@@ -533,9 +585,20 @@ def plot_trinomial_tree_call_prices(
     ax.set_ylabel("State Index", fontsize=11, color="#e5e7eb")
 
     for n in range(steps):
-        for i in range(-n, n + 1):
-            for j in (i - 1, i, i + 1):
-                ax.plot([n, n + 1], [i, j], color="#cbd5e1", linewidth=0.7, zorder=1)
+        for j in range(n + 1):
+            state = 2 * j - n
+            down_state = 2 * j - (n + 1)
+            up_state = 2 * (j + 1) - (n + 1)
+            ax.plot(
+                [n, n + 1],
+                [state, down_state],
+                color="#cbd5e1",
+                linewidth=0.7,
+                zorder=1,
+            )
+            ax.plot(
+                [n, n + 1], [state, up_state], color="#cbd5e1", linewidth=0.7, zorder=1
+            )
 
     for n, layer in enumerate(value_layers):
         xs = [n] * len(layer)
@@ -555,3 +618,81 @@ def plot_trinomial_tree_call_prices(
     ax.set_ylim(-(steps + 1), steps + 1)
     fig.tight_layout()
     plt.show()
+
+
+def _plot_american_option_moneyness_curve(
+    results: list[tuple[str, float, float, float]],
+    *,
+    title: str,
+    line_color: str,
+    y_label: str,
+) -> None:
+    """Plot option price against moneyness from precomputed bucketed results."""
+    colors = _theme_colors()
+    moneyness_values = [row[1] for row in results]
+    price_values = [row[3] for row in results]
+    labels = [row[0] for row in results]
+
+    fig, ax = plt.subplots(figsize=(10, 5.8), dpi=140)
+    _apply_professional_figure_style(fig)
+    _apply_professional_plot_style(ax)
+    ax.plot(
+        moneyness_values,
+        price_values,
+        marker="o",
+        markersize=6,
+        linewidth=2.4,
+        color=line_color,
+        label=y_label,
+    )
+
+    for x, y, label in zip(moneyness_values, price_values, labels):
+        ax.annotate(
+            label,
+            (x, y),
+            textcoords="offset points",
+            xytext=(0, 9),
+            ha="center",
+            fontsize=9,
+            color=colors["annot"],
+        )
+
+    ax.set_title(
+        title,
+        fontsize=14,
+        fontweight="semibold",
+        color=colors["title"],
+        pad=14,
+    )
+    ax.set_xlabel("Moneyness (K/S0)", fontsize=11, color=colors["text"])
+    ax.set_ylabel(y_label, fontsize=11, color=colors["y_label"])
+    _apply_white_y_axis(ax)
+    ax.yaxis.set_major_formatter(FuncFormatter(_format_currency))
+    ax.xaxis.set_major_formatter(FuncFormatter(_format_percent))
+    _add_professional_legend(ax, *ax.get_legend_handles_labels(), loc="upper right")
+    fig.tight_layout()
+    plt.show()
+
+
+def plot_american_call_price_vs_moneyness(
+    results: list[tuple[str, float, float, float]],
+) -> None:
+    """Plot American call price trend vs moneyness buckets."""
+    _plot_american_option_moneyness_curve(
+        results,
+        title="Q17 American Call Price vs Moneyness (Trinomial Tree)",
+        line_color="tab:blue",
+        y_label="American Call Price",
+    )
+
+
+def plot_american_put_price_vs_moneyness(
+    results: list[tuple[str, float, float, float]],
+) -> None:
+    """Plot American put price trend vs moneyness buckets."""
+    _plot_american_option_moneyness_curve(
+        results,
+        title="Q18 American Put Price vs Moneyness (Trinomial Tree)",
+        line_color="tab:orange",
+        y_label="American Put Price",
+    )
